@@ -7,7 +7,7 @@ import { chatSenden, karrierewegUebernehmen } from "@/app/actions";
 import type { ChatNachricht, Karriereweg } from "@/lib/types";
 
 function Weg({ weg }: { weg: Karriereweg }) {
-  const [status, setStatus] = useState<"offen" | "laeuft" | "ok" | string>("offen");
+  const [status, setStatus] = useState<"offen" | "laeuft" | "ok" | string>(weg.id ? "ok" : "offen");
   return (
     <div className="karte hebt" style={{ margin: 0 }}>
       <h3>{weg.name}</h3>
@@ -19,7 +19,7 @@ function Weg({ weg }: { weg: Karriereweg }) {
       </p>
       <div className="aktionen">
         {status === "ok" ? (
-          <Link href="/" className="knopf primaer">✓ Gespeichert · Stellen ansehen →</Link>
+          <Link href="/" className="knopf primaer">✓ Als Suchprofil gespeichert · Stellen ansehen →</Link>
         ) : (
           <button
             type="button"
@@ -112,7 +112,7 @@ export function Chat({ start, kiAn, autoStart = false }: { start: ChatNachricht[
         </form>
       )}
       {fehler && <p className="fehler">{fehler}</p>}
-      {nachrichten.length >= 4 && !nachrichten.some((n) => n.vorschlaege?.length) && (
+      {nachrichten.length >= 6 && !nachrichten.some((n) => n.vorschlaege?.length) && (
         <div className="aktionen">
           <button type="button" className="chip geist" disabled={laeuft} onClick={() => senden("Das reicht mir, bitte schlag mir jetzt passende Karrierewege vor.")}>
             Das reicht, zeig mir meine Wege

@@ -72,6 +72,8 @@ export type ChatNachricht = {
 };
 
 export type Karriereweg = {
+  /** gesetzt, sobald der Weg als Suchprofil gespeichert ist */
+  id?: string;
   name: string;
   beschreibung: string;
   begruendung: string;

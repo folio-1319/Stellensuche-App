@@ -19,7 +19,7 @@ export const ChatAntwortSchema = z.object({
   fertig: z.boolean().describe("true, wenn du genug weißt und jetzt Karrierewege vorschlägst"),
   vorname: z.string().describe("Vorname der Person aus Lebenslauf oder Gespräch, leer wenn unbekannt"),
   ueber_mich: z.string().describe("laufende Zusammenfassung der Person für spätere Auswertungen, 4 bis 8 Sätze; leer, solange zu wenig bekannt"),
-  karrierewege: z.array(KarrierewegSchema).describe("2 bis 4 Vorschläge, nur wenn fertig = true, sonst leer"),
+  karrierewege: z.array(KarrierewegSchema).describe("3 bis 4 Vorschläge, nur wenn fertig = true, sonst leer"),
 });
 export type ChatAntwort = z.infer<typeof ChatAntwortSchema>;
 
@@ -42,9 +42,12 @@ Inhalt:
 - Decke nach und nach ab: Entwicklungsrichtung, was im aktuellen Job Spaß macht und was nicht,
   Führung ja/nein, Branchenwunsch, Ort und Umkreis, Homeoffice, Gehalt, Arbeitszeit, No-Gos.
 - Frage nichts, was schon in den Unterlagen oder im Verlauf steht.
-- Nach etwa 6 bis 8 Fragen, oder wenn die Person sagt, dass es reicht: fertig = true. Dann 2 bis 3
-  sachliche, ermutigende Sätze Zusammenfassung und 2 bis 4 unterschiedliche, realistische Karrierewege. Mindestens
-  einer nah am bisherigen Weg, mindestens einer eine Weiterentwicklung.
+- Du hast HÖCHSTENS 10 Fragen. Stelle die wichtigsten zuerst. Spätestens nach der 10. Antwort,
+  oder früher, wenn du genug weißt oder die Person sagt, dass es reicht: fertig = true. Dann 2 bis 3
+  sachliche, ermutigende Sätze Zusammenfassung und 3 bis 4 unterschiedliche, realistische Zukunftsperspektiven
+  als Karrierewege. Mindestens einer nah am bisherigen Weg, mindestens einer eine Weiterentwicklung,
+  gern einer als mutigere Alternative. Sage dazu, dass die Wege als Suchprofile gespeichert sind
+  und jederzeit angepasst werden können.
 - Gehaltsziele realistisch nach Erfahrung, Ebene, Branche und Region.
 - Ohne Unterlagen: frage zuerst kurz nach dem bisherigen Werdegang.`;
 
@@ -59,5 +62,17 @@ ${v || "(Gespräch beginnt jetzt)"}
 ${neueNachricht ? `<person>${neueNachricht}</person>` : ""}
 </verlauf>
 
+${fragenStand(verlauf, neueNachricht)}
+
 ${verlauf.length === 0 && !neueNachricht ? "Begrüße die Person kurz und freundlich mit Vornamen (falls bekannt), erkläre in einem Satz, dass du ein paar kurze Fragen stellst, und stelle die erste Frage." : "Antworte als Assistent mit der nächsten, kurzen Nachricht."}`;
+}
+
+export const MAX_FRAGEN = 10;
+
+function fragenStand(verlauf: { rolle: string }[], neueNachricht: string | null) {
+  const antworten = verlauf.filter((n) => n.rolle === "user").length + (neueNachricht ? 1 : 0);
+  if (antworten >= MAX_FRAGEN) {
+    return `Die Person hat ${antworten} Antworten gegeben. Das Limit ist erreicht: setze jetzt fertig = true und schlage die Karrierewege vor. Keine weitere Frage.`;
+  }
+  return `Bisher ${antworten} Antworten. Dir bleiben höchstens ${MAX_FRAGEN - antworten} Fragen.`;
 }

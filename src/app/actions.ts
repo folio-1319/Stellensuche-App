@@ -111,11 +111,18 @@ export async function chatSenden(text: string | null): Promise<{ nachrichten?: C
     const vorname = r.vorname.trim().split(/\s+/)[0]?.slice(0, 40) ?? "";
     if (vorname && vorname !== bekannt) await supabase.auth.updateUser({ data: { vorname } });
     if (nachricht) await supabase.from("chat_nachrichten").insert({ rolle: "user", inhalt: nachricht });
-    await supabase.from("chat_nachrichten").insert({
-      rolle: "assistant",
-      inhalt: r.antwort,
-      vorschlaege: r.fertig && r.karrierewege.length ? r.karrierewege : null,
-    });
+    // Vorgeschlagene Wege gleich als Suchprofile speichern (gleichnamige nicht doppelt).
+    let wege: Karriereweg[] | null = null;
+    if (r.fertig && r.karrierewege.length) {
+      const { data: da } = await supabase.from("suchprofile").select("id, name");
+      const vorhanden = new Map((da ?? []).map((p) => [p.name.trim().toLowerCase(), p.id as string]));
+      wege = [];
+      for (const w of r.karrierewege) {
+        const id = vorhanden.get(w.name.trim().toLowerCase()) ?? (await karrierewegUebernehmen(w)).id;
+        wege.push({ ...w, id });
+      }
+    }
+    await supabase.from("chat_nachrichten").insert({ rolle: "assistant", inhalt: r.antwort, vorschlaege: wege });
     if (r.ueber_mich.trim()) {
       await supabase.from("profiles").upsert({ user_id: user.id, ueber_mich: r.ueber_mich.trim() }, { onConflict: "user_id" });
     }
