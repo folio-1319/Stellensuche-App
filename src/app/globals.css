@@ -133,3 +133,6 @@ details.mehr summary:hover{color:var(--text)}
 .chip.baustein{padding:8px 14px;font-size:15px;border-color:rgba(255,106,26,.45);color:var(--text)}
 .chip.baustein:hover{background:var(--orange-dunkel);border-color:var(--orange)}
 .chip.baustein.aktiv{background:var(--orange);color:#140800;border-color:var(--orange)}
+.trenner{display:flex;align-items:center;gap:12px;margin:26px 0 10px;color:var(--leise);font-size:14px}
+.trenner::before,.trenner::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--rand2),transparent)}
+.trenner span{padding:4px 12px;border:1px solid var(--rand2);border-radius:999px;background:var(--flaeche)}

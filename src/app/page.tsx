@@ -20,6 +20,20 @@ export default async function Radar({ searchParams }: { searchParams: Promise<{ 
   const auswahl = aktiv?.id ?? "alle";
   const namen = new Map(profile.map((p) => [p.id, p.name]));
   const funde = ((fundeRoh ?? []) as Fund[]).filter((f) => !aktiv || f.suchprofil_id === aktiv.id);
+  // Nach Entfernung sortieren (nah oben); was außerhalb des Umkreises liegt, kommt unter den Trennstrich.
+  const umkreise = new Map(profile.map((p) => [p.id, p.ort ? p.umkreis_km : 0]));
+  const km = (f: Fund) => {
+    const e = (f.info as { entfernung_km?: number | null })?.entfernung_km;
+    return typeof e === "number" ? e : null;
+  };
+  const istFern = (f: Fund) => {
+    const u = f.suchprofil_id ? umkreise.get(f.suchprofil_id) ?? 0 : 0;
+    const e = km(f);
+    return u > 0 && e !== null && e > u;
+  };
+  const nachEntfernung = (a: Fund, b: Fund) => (km(a) ?? Infinity) - (km(b) ?? Infinity) || b.rang - a.rang;
+  const nah = funde.filter((f) => !istFern(f)).sort(nachEntfernung);
+  const fern = funde.filter(istFern).sort(nachEntfernung);
 
   if (!profile.length) redirect("/start");
 
@@ -59,7 +73,13 @@ export default async function Radar({ searchParams }: { searchParams: Promise<{ 
       {funde.length === 0 ? (
         <p className="leer">Noch keine neuen Stellen. Klick oben auf „Aktualisieren“, dann sucht die App für dich.</p>
       ) : (
-        funde.map((f) => <FundKarte key={f.id} fund={f} profilName={!aktiv && f.suchprofil_id ? namen.get(f.suchprofil_id) : undefined} />)
+        <>
+          {nah.map((f) => <FundKarte key={f.id} fund={f} profilName={!aktiv && f.suchprofil_id ? namen.get(f.suchprofil_id) : undefined} />)}
+          {fern.length > 0 && (
+            <div className="trenner"><span>Weiter entfernt{aktiv?.umkreis_km ? ` (mehr als ${aktiv.umkreis_km} km)` : ""}</span></div>
+          )}
+          {fern.map((f) => <FundKarte key={f.id} fund={f} profilName={!aktiv && f.suchprofil_id ? namen.get(f.suchprofil_id) : undefined} />)}
+        </>
       )}
     </>
   );
