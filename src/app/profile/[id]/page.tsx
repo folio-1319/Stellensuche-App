@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { SuchprofilFormular } from "@/components/SuchprofilFormular";
 import { suchprofilLoeschen } from "@/app/actions";
@@ -7,14 +7,7 @@ import type { Suchprofil } from "@/lib/types";
 
 export default async function ProfilBearbeiten({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (id === "neu") {
-    return (
-      <section className="karte">
-        <h1>Neues Suchprofil</h1>
-        <SuchprofilFormular />
-      </section>
-    );
-  }
+  if (id === "neu") redirect("/start");
   const { supabase } = await getUser();
   const { data } = await supabase.from("suchprofile").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();

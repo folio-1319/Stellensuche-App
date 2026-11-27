@@ -171,9 +171,9 @@ export async function suchprofilSpeichern(formData: FormData) {
     ausschluesse: liste(formData.get("ausschluesse")),
     aktiv: formData.get("aktiv") !== "aus",
   };
-  const { data, error } = id
-    ? await supabase.from("suchprofile").update(werte).eq("id", id).select("id").single()
-    : await supabase.from("suchprofile").insert(werte).select("id").single();
+  // Neue Suchprofile entstehen nur über den Assistenten; hier wird nur überarbeitet.
+  if (!id) redirect("/start");
+  const { data, error } = await supabase.from("suchprofile").update(werte).eq("id", id).select("id").single();
   if (error) redirect(`/profile?fehler=${encodeURIComponent(error.message)}`);
   revalidatePath("/", "layout");
   redirect(`/profile?gespeichert=${data.id}`);

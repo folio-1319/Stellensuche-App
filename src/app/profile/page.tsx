@@ -11,15 +11,12 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
     <>
       <div className="titelzeile">
         <h1>Suchprofile</h1>
-        <div className="zeile">
-          <Link href="/start" className="knopf">Mit dem Assistenten erarbeiten</Link>
-          <Link href="/profile/neu" className="knopf primaer">+ Neues Suchprofil</Link>
-        </div>
+        <Link href="/start" className="knopf primaer">+ Weiteren Weg mit dem Assistenten finden</Link>
       </div>
-      <p className="meta">Jedes Suchprofil ist ein möglicher Karriereweg mit eigenen Suchbegriffen, eigenem Ort und Gehaltsziel.</p>
+      <p className="meta">Diese Karrierewege hat der Assistent mit dir erarbeitet. Über „Bearbeiten“ kannst du sie nachträglich anpassen.</p>
       {gespeichert && <p className="meldung">Gespeichert.</p>}
       {fehler && <p className="fehler">{fehler}</p>}
-      {profile.length === 0 && <p className="leer">Noch keine Suchprofile. Starte den Assistenten oder lege eins selbst an.</p>}
+      {profile.length === 0 && <p className="leer">Noch keine Suchprofile. Starte den Assistenten, er erarbeitet sie mit dir.</p>}
       {profile.map((p) => (
         <article key={p.id} className="karte hebt">
           <div className="titelzeile">
