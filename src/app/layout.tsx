@@ -3,31 +3,53 @@ import Link from "next/link";
 import "./globals.css";
 import { getUser } from "@/lib/supabase/server";
 import { abmelden } from "./actions";
+import { Effekte } from "@/components/Effekte";
+import { NavLinks, ZurueckKnopf } from "@/components/Navigation";
 
 export const metadata: Metadata = {
   title: "Stellenradar",
-  description: "Stellensuche über die Jobbörse der Bundesagentur für Arbeit",
+  description: "Stellensuche mit Karriere-Assistent",
 };
+
+function RadarLogo() {
+  return (
+    <svg viewBox="0 0 30 30" aria-hidden="true">
+      <circle cx="15" cy="15" r="13" fill="none" stroke="#34343a" strokeWidth="2" />
+      <circle cx="15" cy="15" r="7" fill="none" stroke="#26262a" strokeWidth="2" />
+      <g className="sweep">
+        <path d="M15 15L15 2A13 13 0 0 1 26 8z" fill="#ff6a1a" opacity=".35" />
+        <line x1="15" y1="15" x2="26" y2="8" stroke="#ff6a1a" strokeWidth="2" strokeLinecap="round" />
+      </g>
+      <circle cx="20" cy="20" r="2" fill="#ff8a3d" />
+    </svg>
+  );
+}
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { user } = await getUser();
   return (
     <html lang="de">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+      </head>
       <body>
+        <Effekte />
         <header className="leiste">
-          <Link href="/" className="logo">Stellenradar</Link>
+          <Link href="/" className="logo"><RadarLogo /> Stellenradar</Link>
           {user && (
             <nav>
-              <Link href="/">Radar</Link>
-              <Link href="/merkliste">Merkliste</Link>
-              <Link href="/profil">Profil</Link>
+              <NavLinks />
               <form action={abmelden}>
-                <button type="submit" className="link">Abmelden</button>
+                <button type="submit">Abmelden</button>
               </form>
             </nav>
           )}
         </header>
-        <main>{children}</main>
+        <main>
+          {user && <div className="unterleiste"><ZurueckKnopf /></div>}
+          {children}
+        </main>
       </body>
     </html>
   );

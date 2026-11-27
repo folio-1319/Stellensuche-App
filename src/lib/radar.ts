@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   sucheStellen, detailLink, gehaltAusAnzeige, gehaltJahrMax, type BaStelle,
 } from "./arbeitsagentur";
-import type { Fund, Profil } from "./types";
+import type { Fund, Suchprofil } from "./types";
 
 export const TREFFER_PRO_LAUF = 25;
 
@@ -25,7 +25,7 @@ export function dedupeKey(titel: string, firma: string) {
 
 type Kandidat = { stelle: BaStelle; punkte: number; trefferBegriffe: Set<string> };
 
-function bewerte(s: BaStelle, profil: Profil, begriff: string): number | null {
+function bewerte(s: BaStelle, profil: Suchprofil, begriff: string): number | null {
   const text = [s.stellenangebotsTitel, s.hauptberuf, ...(s.alleBerufe ?? [])].join(" ").toLowerCase();
   const titel = s.stellenangebotsTitel.toLowerCase();
 
@@ -54,9 +54,9 @@ function bewerte(s: BaStelle, profil: Profil, begriff: string): number | null {
   return punkte;
 }
 
-export async function aktualisiereRadar(supabase: SupabaseClient, profil: Profil) {
+export async function aktualisiereRadar(supabase: SupabaseClient, profil: Suchprofil) {
   const begriffe = profil.begriffe.map((b) => b.trim()).filter(Boolean);
-  if (begriffe.length === 0) throw new Error("Bitte im Profil mindestens einen Suchbegriff eintragen.");
+  if (begriffe.length === 0) throw new Error("Bitte im Suchprofil mindestens einen Suchbegriff eintragen.");
 
   // 1. Suchen: pro Begriff in der Region, bei Remote zusätzlich bundesweit
   const anfragen: Promise<{ begriff: string; liste: BaStelle[]; remote: boolean }>[] = [];
@@ -111,9 +111,9 @@ export async function aktualisiereRadar(supabase: SupabaseClient, profil: Profil
   // 3. Abgleich mit dem Bestand (alle Status, auch ausgeblendet)
   const { data: bestand, error } = await supabase
     .from("funde")
-    .select("id, ref, link, dedupe_key, status");
+    .select("id, ref, link, dedupe_key, status, suchprofil_id");
   if (error) throw new Error(error.message);
-  const alle = (bestand ?? []) as Pick<Fund, "id" | "ref" | "link" | "dedupe_key" | "status">[];
+  const alle = (bestand ?? []) as Pick<Fund, "id" | "ref" | "link" | "dedupe_key" | "status" | "suchprofil_id">[];
   const byRef = new Map(alle.filter((f) => f.ref).map((f) => [f.ref!, f]));
   const byLink = new Map(alle.filter((f) => f.link).map((f) => [f.link!, f]));
   const byKey = new Map(alle.map((f) => [f.dedupe_key, f]));
@@ -131,7 +131,7 @@ export async function aktualisiereRadar(supabase: SupabaseClient, profil: Profil
     const rang = Math.round(k.punkte);
     if (vorhanden) {
       // Nie überschreiben; nur bei Status "neu" den Rang auffrischen
-      if (vorhanden.status === "neu") {
+      if (vorhanden.status === "neu" && (vorhanden.suchprofil_id === profil.id || !vorhanden.suchprofil_id)) {
         gesehenNeu.add(vorhanden.id);
         rangUpdates.push({ id: vorhanden.id, rang });
       }
@@ -140,6 +140,7 @@ export async function aktualisiereRadar(supabase: SupabaseClient, profil: Profil
     const lok = s.stellenlokationen?.[0]?.adresse;
     neue.push({
       quelle: "arbeitsagentur",
+      suchprofil_id: profil.id,
       ref: s.referenznummer,
       titel: s.stellenangebotsTitel,
       dedupe_key: dedupeKey(s.stellenangebotsTitel, s.firma ?? ""),
@@ -163,13 +164,15 @@ export async function aktualisiereRadar(supabase: SupabaseClient, profil: Profil
   }
 
   // 4. Alte "neu"-Treffer, die nicht mehr auftauchen, löschen
-  const veraltet = alle.filter((f) => f.status === "neu" && !gesehenNeu.has(f.id)).map((f) => f.id);
+  const veraltet = alle
+    .filter((f) => f.status === "neu" && (f.suchprofil_id === profil.id || !f.suchprofil_id) && !gesehenNeu.has(f.id))
+    .map((f) => f.id);
   if (veraltet.length) {
     const { error: e } = await supabase.from("funde").delete().in("id", veraltet);
     if (e) throw new Error(e.message);
   }
   for (const u of rangUpdates) {
-    await supabase.from("funde").update({ rang: u.rang }).eq("id", u.id).eq("status", "neu");
+    await supabase.from("funde").update({ rang: u.rang, suchprofil_id: profil.id }).eq("id", u.id).eq("status", "neu");
   }
   if (neue.length) {
     const { error: e } = await supabase.from("funde").insert(neue);

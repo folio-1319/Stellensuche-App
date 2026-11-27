@@ -3,6 +3,15 @@
 Web-App für die Online-Stellensuche über die Jobbörse der Bundesagentur für Arbeit.
 Mehrere Personen können sie nutzen, Login per E-Mail-Link, jede Person sieht nur ihre eigenen Daten.
 
+**Neu in Version 2**
+
+- Unterlagen hochladen (Lebenslauf, Anschreiben, Zeugnisse, Sonstiges); Text aus PDF, Word und Text wird erkannt
+- Karriere-Assistent: KI-Chat stellt Fragen mit Bezug zum Lebenslauf und schlägt mehrere Karrierewege vor
+- Mehrere Suchprofile (Karrierewege) pro Person, Radar pro Suchprofil oder alle zusammen
+- Such-Links pro Suchprofil zu StepStone, Indeed, LinkedIn, XING und Arbeitsagentur
+- Link-Import: Anzeige von beliebigem Portal übernehmen (Titel, Firma, Ort, Beschreibung aus schema.org JobPosting bzw. Seitentext), mit Link zur Anzeige
+- Neues Design in Schwarz/Orange, Zurück-Knopf
+
 **Funktionen (Version 1)**
 
 - Login per E-Mail-Link ohne Passwort (Supabase Auth)
@@ -25,7 +34,7 @@ der Volltext über `/pc/v4/jobdetails/{Base64(Referenznummer)}`. Aufrufe laufen 
 ## Einrichtung
 
 1. **Supabase-Projekt anlegen** (kostenlose Stufe reicht).
-   - Im SQL Editor den Inhalt von `supabase/schema.sql` ausführen (kann gefahrlos wiederholt werden).
+   - Im SQL Editor nacheinander `supabase/schema.sql` und `supabase/002_version2.sql` ausführen (beide können gefahrlos wiederholt werden).
    - Authentication → URL Configuration: *Site URL* auf die App-Adresse setzen und
      `http://localhost:3000/auth/callback` sowie `https://<deine-app>.vercel.app/auth/callback` als Redirect-URLs eintragen.
 2. **Lokal starten**
@@ -56,6 +65,8 @@ Phrasen für eigene Unterlagen, Skills, ehrliche Lücken gegenüber dem Profil u
 `update app_config set wert = '20' where schluessel = 'ki_tageslimit';`
 Gezählt wird über die Datenbankfunktion `ki_verbrauch_buchen()`; Nutzer können ihren Zähler nur lesen.
 
-## Nicht in Version 1
+## Andere Portale
 
-Lebenslauf, Mappen, Anschreiben, Reviewer. StepStone, Indeed, LinkedIn und XING (keine offene Schnittstelle).
+StepStone, Indeed, LinkedIn und XING haben keine offene Schnittstelle, und automatisches Durchsuchen ist dort laut Nutzungsbedingungen nicht erlaubt.
+Die App bietet deshalb fertige Such-Links und den Import einzelner Anzeigen per Link. Manche Portale (vor allem Indeed, LinkedIn) blocken auch das;
+dann wird die Stelle mit Link gespeichert, ohne Beschreibung.

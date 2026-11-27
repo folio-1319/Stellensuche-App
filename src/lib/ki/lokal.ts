@@ -1,10 +1,9 @@
-// Lokaler Anbieter: nutzt die installierte Claude-Code-Kommandozeile mit dem
-// angemeldeten Abo. Läuft nur dort, wo "claude" installiert ist (nicht auf Vercel).
+// Lokaler Anbieter: installierte Claude-Code-Kommandozeile mit dem angemeldeten Abo.
+// Läuft nur dort, wo "claude" installiert ist (nicht beim Hosting).
 import "server-only";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { z } from "zod";
-import { NachschlagSchema, type Nachschlag } from "./schema";
 
 const BEFEHL = process.env.CLAUDE_CLI || "claude";
 
@@ -13,15 +12,15 @@ function rufeClaude(eingabe: string): Promise<string> {
     const args = ["-p", "--output-format", "json"];
     if (process.env.CLAUDE_CLI_MODEL) args.push("--model", process.env.CLAUDE_CLI_MODEL);
     const kind = spawn(/*turbopackIgnore: true*/ BEFEHL, args, {
-      cwd: tmpdir(), // kein Projektkontext, keine Projektdateien
+      cwd: tmpdir(), // kein Projektkontext
       shell: process.platform === "win32", // claude.cmd unter Windows
-      env: { ...process.env, ANTHROPIC_API_KEY: "" }, // sicherstellen, dass das Abo genutzt wird
+      env: { ...process.env, ANTHROPIC_API_KEY: "" }, // Abo statt API nutzen
     });
     let out = "";
     let err = "";
     const timer = setTimeout(() => {
       kind.kill();
-      reject(new Error("Claude-Code hat nicht innerhalb von 3 Minuten geantwortet."));
+      reject(new Error("Claude Code hat nicht innerhalb von 3 Minuten geantwortet."));
     }, 180_000);
     kind.stdout.on("data", (d) => (out += d));
     kind.stderr.on("data", (d) => (err += d));
@@ -42,20 +41,20 @@ function jsonAusText(text: string): unknown {
   const ohneZaun = text.replace(/^```(?:json)?\s*/m, "").replace(/```\s*$/m, "");
   const start = ohneZaun.indexOf("{");
   const ende = ohneZaun.lastIndexOf("}");
-  if (start < 0 || ende < start) throw new Error("Antwort enthielt kein JSON.");
+  if (start < 0 || ende < start) throw new Error("Die Antwort enthielt kein JSON.");
   return JSON.parse(ohneZaun.slice(start, ende + 1));
 }
 
-export async function frageLokal(system: string, prompt: string): Promise<Nachschlag> {
-  const schema = JSON.stringify(z.toJSONSchema(NachschlagSchema), null, 1);
+export async function frageLokal<T extends z.ZodType>(system: string, prompt: string, schema: T): Promise<z.infer<T>> {
+  const jsonSchema = JSON.stringify(z.toJSONSchema(schema));
   const eingabe = `${system}
 
 ${prompt}
 
 Antworte ausschließlich mit einem JSON-Objekt nach diesem Schema, ohne weiteren Text:
-${schema}`;
+${jsonSchema}`;
   const roh = await rufeClaude(eingabe);
   const huelle = JSON.parse(roh) as { result?: string; is_error?: boolean };
   if (huelle.is_error || !huelle.result) throw new Error("Claude Code meldete einen Fehler: " + (huelle.result ?? "keine Antwort"));
-  return NachschlagSchema.parse(jsonAusText(huelle.result));
+  return schema.parse(jsonAusText(huelle.result));
 }

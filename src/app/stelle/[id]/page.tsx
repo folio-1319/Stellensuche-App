@@ -18,8 +18,9 @@ function Liste({ titel, punkte }: { titel: string; punkte?: string[] | null }) {
   );
 }
 
-export default async function Stelle({ params }: { params: Promise<{ id: string }> }) {
+export default async function Stelle({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ hinweis?: string }> }) {
   const { id } = await params;
+  const { hinweis } = await searchParams;
   const { supabase } = await getUser();
   const { data: fund } = await supabase.from("funde").select("*").eq("id", id).maybeSingle();
   if (!fund) notFound();
@@ -28,6 +29,9 @@ export default async function Stelle({ params }: { params: Promise<{ id: string 
 
   return (
     <>
+      {hinweis && (
+        <p className="meldung">Die Seite des Portals ließ sich nicht automatisch lesen ({hinweis}). Die Stelle ist trotzdem mit Link gespeichert. Den Titel kannst du über die Notiz ergänzen.</p>
+      )}
       <FundKarte fund={fund as Fund} mitNotiz />
 
       {(ki || n?.ki_ausgewertet) && (

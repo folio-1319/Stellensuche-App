@@ -2,17 +2,24 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { holeVolltext } from "./arbeitsagentur";
-import { kiAktiv, werteAus } from "./ki";
-import { nachschlagPrompt } from "./ki/prompt";
-import type { Fund, Profil } from "./types";
+import { kiAktiv, frage } from "./ki";
+import { NachschlagSchema, NACHSCHLAG_SYSTEM, nachschlagPrompt } from "./ki/nachschlag";
+import { unterlagenText } from "./unterlagen";
+import type { Fund, Suchprofil } from "./types";
 
 /** Sichert den Volltext, falls noch nicht vorhanden. Gibt den gesicherten Text zurück. */
 export async function sichereVolltext(supabase: SupabaseClient, userId: string, fundId: string, erneut = false) {
   const { data: vorhanden } = await supabase.from("nachschlag").select("volltext").eq("fund_id", fundId).maybeSingle();
   if (vorhanden?.volltext && !erneut) return vorhanden.volltext as string;
-  const { data: fund } = await supabase.from("funde").select("ref, quelle").eq("id", fundId).maybeSingle();
-  if (!fund?.ref || fund.quelle !== "arbeitsagentur") return vorhanden?.volltext ?? null;
-  const volltext = await holeVolltext(fund.ref).catch(() => null);
+  const { data: fund } = await supabase.from("funde").select("ref, quelle, link").eq("id", fundId).maybeSingle();
+  if (!fund) return null;
+  let volltext: string | null = null;
+  if (fund.quelle === "arbeitsagentur" && fund.ref) {
+    volltext = await holeVolltext(fund.ref).catch(() => null);
+  } else if (fund.link) {
+    const { holeAnzeige } = await import("./anzeige");
+    volltext = (await holeAnzeige(fund.link).catch(() => null))?.beschreibung ?? null;
+  }
   // Ist die Anzeige schon offline, bleibt der zuvor gesicherte Text erhalten.
   if (!volltext) return vorhanden?.volltext ?? null;
   await supabase.from("nachschlag").upsert({ fund_id: fundId, user_id: userId, volltext, stand: new Date().toISOString() });
@@ -32,14 +39,23 @@ export async function bereiteAuf(supabase: SupabaseClient, userId: string, fundI
   if (rpcFehler) return fehler("Kontingent konnte nicht geprüft werden: " + rpcFehler.message);
   if (!frei) return fehler("Tageslimit für KI-Auswertungen erreicht. Morgen geht es weiter.");
 
-  const [{ data: fund }, { data: profil }] = await Promise.all([
-    supabase.from("funde").select("*").eq("id", fundId).single(),
-    supabase.from("profiles").select("*").eq("user_id", userId).maybeSingle(),
-  ]);
+  const { data: fund } = await supabase.from("funde").select("*").eq("id", fundId).single();
   const f = fund as Fund;
+  const [{ data: sp }, { data: person }, unterlagen] = await Promise.all([
+    f.suchprofil_id
+      ? supabase.from("suchprofile").select("*").eq("id", f.suchprofil_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase.from("profiles").select("ueber_mich").eq("user_id", userId).maybeSingle(),
+    unterlagenText(supabase, 15000),
+  ]);
   try {
-    const r = await werteAus(
-      nachschlagPrompt({ titel: f.titel, firma: f.firma, ort: f.ort, gehaltAnzeige: f.gehalt, volltext, profil: (profil as Profil) ?? null }),
+    const r = await frage(
+      NACHSCHLAG_SYSTEM,
+      nachschlagPrompt({
+        titel: f.titel, firma: f.firma, ort: f.ort, gehaltAnzeige: f.gehalt, volltext,
+        suchprofil: (sp as Suchprofil) ?? null, ueberMich: person?.ueber_mich ?? "", unterlagen,
+      }),
+      NachschlagSchema,
     );
     await supabase.from("nachschlag").update({
       thema: r.thema,
@@ -56,7 +72,6 @@ export async function bereiteAuf(supabase: SupabaseClient, userId: string, fundI
       ki_fehler: null,
       stand: new Date().toISOString(),
     }).eq("fund_id", fundId);
-    // Geschätztes Gehalt in die Merkliste übernehmen, wenn die Anzeige keins nennt
     if (!f.gehalt) {
       await supabase.from("funde").update({ gehalt: r.gehalt.wert, gehalt_geschaetzt: r.gehalt.geschaetzt }).eq("id", fundId);
     }

@@ -1,20 +1,32 @@
 export const STATUS = ["neu", "gemerkt", "interessant", "beworben", "ausgeblendet"] as const;
 export type Status = (typeof STATUS)[number];
 
-export type Profil = {
+/** Person: allgemeine Angaben aus dem Chat. */
+export type Person = {
   user_id: string;
+  ueber_mich: string;
+};
+
+/** Ein Suchprofil = ein möglicher Karriereweg. */
+export type Suchprofil = {
+  id: string;
+  user_id: string;
+  name: string;
+  beschreibung: string;
+  begruendung: string;
   ort: string;
   umkreis_km: number;
   remote: boolean;
   begriffe: string[];
   gehalt_ziel: number | null;
   ausschluesse: string[];
-  beschreibung: string;
+  aktiv: boolean;
 };
 
 export type Fund = {
   id: string;
   user_id: string;
+  suchprofil_id: string | null;
   quelle: string;
   ref: string | null;
   titel: string;
@@ -31,4 +43,42 @@ export type Fund = {
   passung: number | null;
   reiz: number | null;
   dedupe_key: string;
+};
+
+export const DOKUMENT_ARTEN = {
+  lebenslauf: "Lebenslauf",
+  anschreiben: "Anschreiben",
+  zeugnis: "Zeugnis",
+  sonstiges: "Sonstiges",
+} as const;
+export type DokumentArt = keyof typeof DOKUMENT_ARTEN;
+
+export type Dokument = {
+  id: string;
+  art: DokumentArt;
+  dateiname: string;
+  pfad: string;
+  groesse: number;
+  text: string | null;
+  hochgeladen_am: string;
+};
+
+export type ChatNachricht = {
+  id: number;
+  rolle: "user" | "assistant";
+  inhalt: string;
+  vorschlaege: Karriereweg[] | null;
+  erstellt_am: string;
+};
+
+export type Karriereweg = {
+  name: string;
+  beschreibung: string;
+  begruendung: string;
+  begriffe: string[];
+  ort: string;
+  umkreis_km: number;
+  remote: boolean;
+  gehalt_ziel: number | null;
+  ausschluesse: string[];
 };

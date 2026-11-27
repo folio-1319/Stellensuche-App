@@ -1,0 +1,114 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { chatSenden, karrierewegUebernehmen } from "@/app/actions";
+import type { ChatNachricht, Karriereweg } from "@/lib/types";
+
+function Weg({ weg }: { weg: Karriereweg }) {
+  const [status, setStatus] = useState<"offen" | "laeuft" | "ok" | string>("offen");
+  return (
+    <div className="karte hebt" style={{ margin: 0 }}>
+      <h3>{weg.name}</h3>
+      <p>{weg.beschreibung}</p>
+      <p className="meta">{weg.begruendung}</p>
+      <p className="meta">
+        {weg.begriffe.join(", ")} · {weg.ort ? `${weg.ort}, ${weg.umkreis_km} km` : "bundesweit"}{weg.remote ? " · Homeoffice" : ""}
+        {weg.gehalt_ziel ? ` · ab ${weg.gehalt_ziel.toLocaleString("de-DE")} €` : ""}
+      </p>
+      <div className="aktionen">
+        {status === "ok" ? (
+          <span className="badge or">✓ Als Suchprofil gespeichert</span>
+        ) : (
+          <button
+            type="button"
+            className="primaer"
+            disabled={status === "laeuft"}
+            onClick={async () => {
+              setStatus("laeuft");
+              const r = await karrierewegUebernehmen(weg);
+              setStatus(r.fehler ?? "ok");
+            }}
+          >
+            {status === "laeuft" ? "Speichert…" : "Als Suchprofil übernehmen"}
+          </button>
+        )}
+        {status !== "offen" && status !== "laeuft" && status !== "ok" && <span className="fehler">{status}</span>}
+      </div>
+    </div>
+  );
+}
+
+export function Chat({ start, kiAn }: { start: ChatNachricht[]; kiAn: boolean }) {
+  const [nachrichten, setNachrichten] = useState(start);
+  const [text, setText] = useState("");
+  const [warte, setWarte] = useState<string | null>(null);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [laeuft, starte] = useTransition();
+  const liste = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    liste.current?.scrollTo({ top: liste.current.scrollHeight });
+  }, [nachrichten, laeuft]);
+
+  const senden = (inhalt: string | null) => {
+    setFehler(null);
+    setWarte(inhalt);
+    setText("");
+    starte(async () => {
+      const r = await chatSenden(inhalt);
+      if (r.fehler) {
+        setFehler(r.fehler);
+        if (inhalt) setText(inhalt);
+      } else if (r.nachrichten) setNachrichten(r.nachrichten);
+      setWarte(null);
+      router.refresh();
+    });
+  };
+
+  if (!kiAn) return <p className="fehler">Die KI ist ausgeschaltet. Setze KI_MODUS=lokal oder api.</p>;
+
+  return (
+    <div>
+      <div className="chat" ref={liste}>
+        {nachrichten.map((n) => (
+          <div key={n.id} style={{ display: "contents" }}>
+            <div className={n.rolle === "user" ? "blase ich" : "blase ki"}>{n.inhalt}</div>
+            {n.vorschlaege?.length ? (
+              <div className="wege">{n.vorschlaege.map((w, i) => <Weg key={i} weg={w} />)}</div>
+            ) : null}
+          </div>
+        ))}
+        {laeuft && warte && <div className="blase ich">{warte}</div>}
+        {laeuft && <div className="blase ki tippt" aria-label="KI schreibt"><span /><span /><span /></div>}
+      </div>
+      {nachrichten.length === 0 && !laeuft ? (
+        <div className="aktionen"><button type="button" className="primaer" onClick={() => senden(null)}>Gespräch beginnen</button></div>
+      ) : (
+        <form
+          className="eingabe"
+          onSubmit={(e) => { e.preventDefault(); if (text.trim()) senden(text); }}
+        >
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (text.trim() && !laeuft) senden(text); } }}
+            placeholder="Deine Antwort … (Enter zum Senden, Umschalt+Enter für neue Zeile)"
+            rows={2}
+            disabled={laeuft}
+          />
+          <button type="submit" className="primaer" disabled={laeuft || !text.trim()}>Senden</button>
+        </form>
+      )}
+      {fehler && <p className="fehler">{fehler}</p>}
+      {nachrichten.length > 0 && (
+        <div className="aktionen">
+          <button type="button" className="chip geist" disabled={laeuft} onClick={() => senden("Das reicht mir, bitte schlag mir jetzt passende Karrierewege vor.")}>
+            Jetzt Karrierewege vorschlagen
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
