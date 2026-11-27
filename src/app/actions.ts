@@ -57,12 +57,18 @@ export async function dokumenteHochladen(formData: FormData): Promise<{ fehler?:
       .normalize("NFKD").replace(/[^\w.\-]+/g, "_").slice(-100) || "datei";
     const pfad = `${user.id}/${crypto.randomUUID()}-${sicher}`;
     const { error: upErr } = await supabase.storage.from("unterlagen").upload(pfad, datei, { contentType: datei.type || undefined });
-    if (upErr) return { fehler: `Upload von ${datei.name} fehlgeschlagen: ${upErr.message}` };
+    if (upErr) {
+      console.error("[upload] storage", pfad, upErr);
+      return { fehler: `Upload von ${datei.name} fehlgeschlagen: ${upErr.message}` };
+    }
     const text = await erkenneText(datei);
     const { error } = await supabase.from("dokumente").insert({
       art, dateiname: datei.name, pfad, groesse: datei.size, text,
     });
-    if (error) return { fehler: error.message };
+    if (error) {
+      console.error("[upload] dokumente", error);
+      return { fehler: `Speichern von ${datei.name} fehlgeschlagen: ${error.message}` };
+    }
     anzahl++;
   }
   revalidatePath("/", "layout");
