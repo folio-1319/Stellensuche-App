@@ -106,7 +106,10 @@ export async function chatSenden(text: string | null): Promise<{ nachrichten?: C
 
   try {
     const unterlagen = await unterlagenText(supabase);
-    const r = await frage(CHAT_SYSTEM, chatPrompt(unterlagen, verlauf ?? [], nachricht), ChatAntwortSchema);
+    const bekannt = String(user.user_metadata?.vorname ?? "");
+    const r = await frage(CHAT_SYSTEM, chatPrompt(unterlagen, verlauf ?? [], nachricht, bekannt), ChatAntwortSchema);
+    const vorname = r.vorname.trim().split(/\s+/)[0]?.slice(0, 40) ?? "";
+    if (vorname && vorname !== bekannt) await supabase.auth.updateUser({ data: { vorname } });
     if (nachricht) await supabase.from("chat_nachrichten").insert({ rolle: "user", inhalt: nachricht });
     await supabase.from("chat_nachrichten").insert({
       rolle: "assistant",
@@ -126,7 +129,7 @@ export async function chatSenden(text: string | null): Promise<{ nachrichten?: C
 export async function chatNeuStarten() {
   const { supabase } = await angemeldet();
   await supabase.from("chat_nachrichten").delete().gt("id", 0);
-  revalidatePath("/start");
+  revalidatePath("/", "layout");
 }
 
 export async function karrierewegUebernehmen(weg: Karriereweg): Promise<{ id?: string; fehler?: string }> {

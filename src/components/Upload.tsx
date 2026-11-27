@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { dokumenteHochladen } from "@/app/actions";
 import { DOKUMENT_ARTEN } from "@/lib/types";
 
-export function Upload({ standardArt = "lebenslauf", danach }: { standardArt?: string; danach?: () => void }) {
+export function Upload({ standardArt = "lebenslauf", danach, einfach = false }: { standardArt?: string; danach?: () => void; einfach?: boolean }) {
   const [art, setArt] = useState(standardArt);
   const [ueber, setUeber] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -33,11 +33,11 @@ export function Upload({ standardArt = "lebenslauf", danach }: { standardArt?: s
 
   return (
     <div>
-      <div className="reiter" style={{ marginBottom: 10 }}>
+      {!einfach && <div className="reiter" style={{ marginBottom: 10 }}>
         {Object.entries(DOKUMENT_ARTEN).map(([k, label]) => (
           <button key={k} type="button" className={k === art ? "chip aktiv" : "chip"} onClick={() => setArt(k)}>{label}</button>
         ))}
-      </div>
+      </div>}
       <label
         className={ueber ? "drop ueber" : "drop"}
         onDragOver={(e) => { e.preventDefault(); setUeber(true); }}
@@ -46,11 +46,11 @@ export function Upload({ standardArt = "lebenslauf", danach }: { standardArt?: s
       >
         <input ref={eingabe} type="file" multiple accept=".pdf,.docx,.txt,.md,.doc,.odt,.png,.jpg,.jpeg" onChange={(e) => senden(e.target.files)} />
         {laeuft ? (
-          <span className="tippt"><span /><span /><span /> &nbsp;Wird hochgeladen und gelesen…</span>
+          <span className="tippt"><span /><span /><span /> &nbsp;Wird gelesen, einen Moment…</span>
         ) : (
           <>
-            <strong>{DOKUMENT_ARTEN[art as keyof typeof DOKUMENT_ARTEN]} hierher ziehen</strong>
-            <span className="meta" style={{ display: "block" }}>oder klicken zum Auswählen · PDF, Word (.docx) oder Text · bis 10 MB</span>
+            <strong>{einfach ? "Lebenslauf hierher ziehen oder klicken" : `${DOKUMENT_ARTEN[art as keyof typeof DOKUMENT_ARTEN]} hierher ziehen`}</strong>
+            <span className="meta" style={{ display: "block" }}>{einfach ? "" : "oder klicken zum Auswählen · "}PDF, Word (.docx) oder Text · bis 10 MB</span>
           </>
         )}
       </label>

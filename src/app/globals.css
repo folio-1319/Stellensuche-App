@@ -114,3 +114,18 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--orange)}
 .schritte span.an{color:var(--orange2);border-color:rgba(255,106,26,.45)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:640px){.leiste nav a{padding:7px 9px;font-size:14px}.blase{max-width:92%}}
+/* Geführter Einstieg */
+.fluss{max-width:760px;margin:0 auto}
+.hero{padding:clamp(24px,5vw,44px);text-align:left;border-color:rgba(255,106,26,.35);
+  background:linear-gradient(160deg,rgba(255,106,26,.10),transparent 55%),var(--flaeche)}
+.hero h1{margin-top:0}
+.hero.klein{padding:22px}
+.hero .drop{margin-top:18px;padding:40px 20px}
+.gross{font-size:18px;color:var(--leise)}
+details.mehr{margin:14px 0;border:1px solid var(--rand);border-radius:var(--radius);background:var(--flaeche);padding:0 18px}
+details.mehr[open]{padding-bottom:18px}
+details.mehr summary{cursor:pointer;padding:14px 0;color:var(--leise);font-size:15px;list-style:none}
+details.mehr summary::-webkit-details-marker{display:none}
+details.mehr summary::before{content:"+";display:inline-block;width:1.2em;color:var(--orange2);transition:transform .2s}
+details.mehr[open] summary::before{transform:rotate(45deg)}
+details.mehr summary:hover{color:var(--text)}

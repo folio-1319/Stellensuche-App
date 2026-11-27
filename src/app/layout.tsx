@@ -26,7 +26,9 @@ function RadarLogo() {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const { user } = await getUser();
+  const { supabase, user } = await getUser();
+  const { count } = user ? await supabase.from("suchprofile").select("id", { count: "exact", head: true }) : { count: 0 };
+  const voll = (count ?? 0) > 0;
   return (
     <html lang="de">
       <head>
@@ -39,7 +41,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <Link href="/" className="logo"><RadarLogo /> Stellenradar</Link>
           {user && (
             <nav>
-              <NavLinks />
+              {voll && <NavLinks />}
               <form action={abmelden}>
                 <button type="submit">Abmelden</button>
               </form>
@@ -47,7 +49,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           )}
         </header>
         <main>
-          {user && <div className="unterleiste"><ZurueckKnopf /></div>}
+          {user && voll && <div className="unterleiste"><ZurueckKnopf /></div>}
           {children}
         </main>
       </body>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { chatSenden, karrierewegUebernehmen } from "@/app/actions";
@@ -18,7 +19,7 @@ function Weg({ weg }: { weg: Karriereweg }) {
       </p>
       <div className="aktionen">
         {status === "ok" ? (
-          <span className="badge or">✓ Als Suchprofil gespeichert</span>
+          <Link href="/" className="knopf primaer">✓ Gespeichert · Stellen ansehen →</Link>
         ) : (
           <button
             type="button"
@@ -30,7 +31,7 @@ function Weg({ weg }: { weg: Karriereweg }) {
               setStatus(r.fehler ?? "ok");
             }}
           >
-            {status === "laeuft" ? "Speichert…" : "Als Suchprofil übernehmen"}
+            {status === "laeuft" ? "Speichert…" : "Diesen Weg nehmen"}
           </button>
         )}
         {status !== "offen" && status !== "laeuft" && status !== "ok" && <span className="fehler">{status}</span>}
@@ -39,7 +40,7 @@ function Weg({ weg }: { weg: Karriereweg }) {
   );
 }
 
-export function Chat({ start, kiAn }: { start: ChatNachricht[]; kiAn: boolean }) {
+export function Chat({ start, kiAn, autoStart = false }: { start: ChatNachricht[]; kiAn: boolean; autoStart?: boolean }) {
   const [nachrichten, setNachrichten] = useState(start);
   const [text, setText] = useState("");
   const [warte, setWarte] = useState<string | null>(null);
@@ -66,6 +67,15 @@ export function Chat({ start, kiAn }: { start: ChatNachricht[]; kiAn: boolean })
       router.refresh();
     });
   };
+
+  const gestartet = useRef(false);
+  useEffect(() => {
+    if (autoStart && kiAn && start.length === 0 && !gestartet.current) {
+      gestartet.current = true;
+      senden(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!kiAn) return <p className="fehler">Die KI ist ausgeschaltet. Setze KI_MODUS=lokal oder api.</p>;
 
@@ -94,7 +104,7 @@ export function Chat({ start, kiAn }: { start: ChatNachricht[]; kiAn: boolean })
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (text.trim() && !laeuft) senden(text); } }}
-            placeholder="Deine Antwort … (Enter zum Senden, Umschalt+Enter für neue Zeile)"
+            placeholder="Deine Antwort …"
             rows={2}
             disabled={laeuft}
           />
@@ -102,10 +112,10 @@ export function Chat({ start, kiAn }: { start: ChatNachricht[]; kiAn: boolean })
         </form>
       )}
       {fehler && <p className="fehler">{fehler}</p>}
-      {nachrichten.length > 0 && (
+      {nachrichten.length >= 4 && !nachrichten.some((n) => n.vorschlaege?.length) && (
         <div className="aktionen">
           <button type="button" className="chip geist" disabled={laeuft} onClick={() => senden("Das reicht mir, bitte schlag mir jetzt passende Karrierewege vor.")}>
-            Jetzt Karrierewege vorschlagen
+            Das reicht, zeig mir meine Wege
           </button>
         </div>
       )}

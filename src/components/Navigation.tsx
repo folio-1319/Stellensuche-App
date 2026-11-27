@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 const LINKS = [
-  ["/", "Radar"],
+  ["/", "Stellen"],
   ["/merkliste", "Merkliste"],
   ["/profile", "Suchprofile"],
   ["/start", "Assistent"],
