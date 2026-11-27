@@ -7,6 +7,8 @@ import { FundKarte } from "@/components/FundKarte";
 import { PortalLinks } from "@/components/PortalLinks";
 import { LinkImport } from "@/components/LinkImport";
 import type { Fund, Suchprofil } from "@/lib/types";
+import { profilStile } from "@/lib/profilstil";
+import type { CSSProperties } from "react";
 
 export default async function Radar({ searchParams }: { searchParams: Promise<{ meldung?: string; profil?: string }> }) {
   const { meldung, profil: profilParam } = await searchParams;
@@ -18,7 +20,7 @@ export default async function Radar({ searchParams }: { searchParams: Promise<{ 
   const profile = (sp ?? []) as Suchprofil[];
   const aktiv = profile.find((p) => p.id === profilParam) ?? null;
   const auswahl = aktiv?.id ?? "alle";
-  const namen = new Map(profile.map((p) => [p.id, p.name]));
+  const stile = profilStile(profile);
   const funde = ((fundeRoh ?? []) as Fund[]).filter((f) => !aktiv || f.suchprofil_id === aktiv.id);
   // Nach Entfernung sortieren (nah oben); was außerhalb des Umkreises liegt, kommt unter den Trennstrich.
   const umkreise = new Map(profile.map((p) => [p.id, p.ort ? p.umkreis_km : 0]));
@@ -49,8 +51,8 @@ export default async function Radar({ searchParams }: { searchParams: Promise<{ 
       <div className="reiter">
         <Link href="/" className={!aktiv ? "knopf chip aktiv" : "knopf chip"}>Alle Wege</Link>
         {profile.map((p) => (
-          <Link key={p.id} href={`/?profil=${p.id}`} className={aktiv?.id === p.id ? "knopf chip aktiv" : "knopf chip"}>
-            {p.name}{!p.aktiv ? " (pausiert)" : ""}
+          <Link key={p.id} href={`/?profil=${p.id}`} className={aktiv?.id === p.id ? "knopf chip pf aktiv" : "knopf chip pf"} style={{ "--pf": stile.get(p.id)!.farbe } as CSSProperties}>
+            {stile.get(p.id)!.symbol} {p.name}{!p.aktiv ? " (pausiert)" : ""}
           </Link>
         ))}
       </div>
@@ -74,11 +76,11 @@ export default async function Radar({ searchParams }: { searchParams: Promise<{ 
         <p className="leer">Noch keine neuen Stellen. Klick oben auf „Aktualisieren“, dann sucht die App für dich.</p>
       ) : (
         <>
-          {nah.map((f) => <FundKarte key={f.id} fund={f} profilName={!aktiv && f.suchprofil_id ? namen.get(f.suchprofil_id) : undefined} />)}
+          {nah.map((f) => <FundKarte key={f.id} fund={f} profil={f.suchprofil_id ? stile.get(f.suchprofil_id) : undefined} />)}
           {fern.length > 0 && (
             <div className="trenner"><span>Weiter entfernt{aktiv?.umkreis_km ? ` (mehr als ${aktiv.umkreis_km} km)` : ""}</span></div>
           )}
-          {fern.map((f) => <FundKarte key={f.id} fund={f} profilName={!aktiv && f.suchprofil_id ? namen.get(f.suchprofil_id) : undefined} />)}
+          {fern.map((f) => <FundKarte key={f.id} fund={f} profil={f.suchprofil_id ? stile.get(f.suchprofil_id) : undefined} />)}
         </>
       )}
     </>

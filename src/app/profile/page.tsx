@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getUser } from "@/lib/supabase/server";
 import type { Suchprofil } from "@/lib/types";
+import { profilStil } from "@/lib/profilstil";
+import type { CSSProperties } from "react";
 
 export default async function Profile({ searchParams }: { searchParams: Promise<{ fehler?: string; gespeichert?: string }> }) {
   const { fehler, gespeichert } = await searchParams;
@@ -17,10 +19,12 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
       {gespeichert && <p className="meldung">Gespeichert.</p>}
       {fehler && <p className="fehler">{fehler}</p>}
       {profile.length === 0 && <p className="leer">Noch keine Suchprofile. Starte den Assistenten, er erarbeitet sie mit dir.</p>}
-      {profile.map((p) => (
-        <article key={p.id} className="karte hebt">
+      {profile.map((p, i) => {
+        const st = profilStil(p, i);
+        return (
+        <article key={p.id} className="karte hebt mit-profil" style={{ "--pf": st.farbe } as CSSProperties}>
           <div className="titelzeile">
-            <h3 style={{ margin: 0 }}><Link href={`/profile/${p.id}`}>{p.name}</Link></h3>
+            <h3 style={{ margin: 0 }}><span className="pf-symbol">{st.symbol}</span> <Link href={`/profile/${p.id}`}>{p.name}</Link></h3>
             <span className={p.aktiv ? "badge or" : "badge"}>{p.aktiv ? "aktiv" : "pausiert"}</span>
           </div>
           {p.beschreibung && <p>{p.beschreibung}</p>}
@@ -34,7 +38,8 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
             <Link href={`/profile/${p.id}`} className="knopf chip geist">Bearbeiten</Link>
           </div>
         </article>
-      ))}
+        );
+      })}
     </>
   );
 }

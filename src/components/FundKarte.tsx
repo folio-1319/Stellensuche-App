@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { setzeStatus, speichereNotiz } from "@/app/actions";
 import { Knopf } from "./Knopf";
@@ -17,11 +18,11 @@ function StatusKnopf({ id, status, aktiv }: { id: string; status: string; aktiv:
   );
 }
 
-export function FundKarte({ fund, mitNotiz = false, profilName }: { fund: Fund; mitNotiz?: boolean; profilName?: string }) {
+export function FundKarte({ fund, mitNotiz = false, profil }: { fund: Fund; mitNotiz?: boolean; profil?: { name: string; farbe: string; symbol: string } }) {
   const info = fund.info as { begriffe?: string[]; entfernung_km?: number | null; homeoffice?: boolean; portal?: string };
   const prozent = Math.min(100, Math.max(5, fund.rang));
   return (
-    <article className="karte hebt">
+    <article className={profil ? "karte hebt mit-profil" : "karte hebt"} style={profil ? ({ "--pf": profil.farbe } as CSSProperties) : undefined}>
       <div className="kopf">
         <div>
           <h3><Link href={`/stelle/${fund.id}`}>{fund.titel}</Link></h3>
@@ -33,7 +34,7 @@ export function FundKarte({ fund, mitNotiz = false, profilName }: { fund: Fund; 
             {fund.gehalt ? <>{fund.gehalt}{fund.gehalt_geschaetzt ? " (geschätzt)" : ""}</> : "Gehalt: keine Angabe"}
           </p>
           <div className="zeile" style={{ marginTop: 6 }}>
-            {profilName && <span className="badge or">{profilName}</span>}
+            {profil && <span className="badge profil" style={{ "--pf": profil.farbe } as CSSProperties}>{profil.symbol} {profil.name}</span>}
             <span className="badge">{fund.quelle === "arbeitsagentur" ? "Arbeitsagentur" : fund.quelle === "adzuna" ? "Adzuna" : fund.quelle}</span>
             {info.begriffe?.slice(0, 3).map((b) => <span key={b} className="badge">{b}</span>)}
           </div>

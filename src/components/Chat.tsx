@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import type { CSSProperties } from "react";
+import { profilStil } from "@/lib/profilstil";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { chatSenden, karrierewegUebernehmen } from "@/app/actions";
 import { auswahlVon, wegeVon, type Auswahl, type ChatNachricht, type Karriereweg } from "@/lib/types";
 
-function Weg({ weg }: { weg: Karriereweg }) {
+function Weg({ weg, index }: { weg: Karriereweg; index: number }) {
+  const st = profilStil(weg, index);
   const [status, setStatus] = useState<"offen" | "laeuft" | "ok" | string>(weg.id ? "ok" : "offen");
   return (
-    <div className="karte hebt" style={{ margin: 0 }}>
-      <h3>{weg.name}</h3>
+    <div className="karte hebt mit-profil" style={{ margin: 0, "--pf": st.farbe } as CSSProperties}>
+      <h3><span className="pf-symbol">{st.symbol}</span> {weg.name}</h3>
       <p>{weg.beschreibung}</p>
       <p className="meta">{weg.begruendung}</p>
       <p className="meta">
@@ -112,7 +115,7 @@ export function Chat({ start, kiAn, autoStart = false }: { start: ChatNachricht[
           <div key={n.id} style={{ display: "contents" }}>
             <div className={n.rolle === "user" ? "blase ich" : "blase ki"}>{n.inhalt}</div>
             {wegeVon(n).length ? (
-              <div className="wege">{wegeVon(n).map((w, i) => <Weg key={i} weg={w} />)}</div>
+              <div className="wege">{wegeVon(n).map((w, i) => <Weg key={i} weg={w} index={i} />)}</div>
             ) : null}
           </div>
         ))}

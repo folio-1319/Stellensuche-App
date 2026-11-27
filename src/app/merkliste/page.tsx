@@ -1,3 +1,4 @@
+import { profilStile } from "@/lib/profilstil";
 import Link from "next/link";
 import { getUser } from "@/lib/supabase/server";
 import { FundKarte } from "@/components/FundKarte";
@@ -14,9 +15,9 @@ export default async function Merkliste({ searchParams }: { searchParams: Promis
   const { supabase } = await getUser();
   const [{ data }, { data: sp }] = await Promise.all([
     supabase.from("funde").select("*").neq("status", "neu").order("gefunden_am", { ascending: false }),
-    supabase.from("suchprofile").select("id, name"),
+    supabase.from("suchprofile").select("id, name, begriffe").order("erstellt_am"),
   ]);
-  const namen = new Map((sp ?? []).map((p) => [p.id as string, p.name as string]));
+  const stile = profilStile((sp ?? []) as { id: string; name: string; begriffe: string[] }[]);
   const alle = (data ?? []) as Fund[];
   const funde = alle.filter((f) => f.status === stufe);
 
@@ -36,7 +37,7 @@ export default async function Merkliste({ searchParams }: { searchParams: Promis
         <LinkImport zurueck={`/merkliste?stufe=${stufe}`} />
       </section>
       {funde.length === 0 ? <p className="leer">Hier ist noch nichts.</p> : funde.map((f) => (
-        <FundKarte key={f.id} fund={f} mitNotiz profilName={f.suchprofil_id ? namen.get(f.suchprofil_id) : undefined} />
+        <FundKarte key={f.id} fund={f} mitNotiz profil={f.suchprofil_id ? stile.get(f.suchprofil_id) : undefined} />
       ))}
     </>
   );
