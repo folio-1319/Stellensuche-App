@@ -143,3 +143,9 @@ $$;
 
 revoke all on function public.ki_verbrauch_buchen() from public, anon;
 grant execute on function public.ki_verbrauch_buchen() to authenticated;
+
+-- Rechte für angemeldete Nutzer (neuere Supabase-Projekte vergeben sie nicht automatisch).
+-- Welche Zeilen jemand sieht, regelt weiterhin Row Level Security.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles, public.funde, public.nachschlag to authenticated;
+grant select on public.ki_nutzung to authenticated;
