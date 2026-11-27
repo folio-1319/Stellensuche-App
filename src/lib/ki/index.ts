@@ -27,3 +27,15 @@ export async function frage<T extends z.ZodType>(system: string, prompt: string,
   if (modus === "api") return (await import("./api")).frageApi(system, prompt, schema);
   throw new Error("Die KI ist ausgeschaltet.");
 }
+
+/**
+ * Bucht eine KI-Einheit aus dem Tageslimit. Nur im API-Modus, denn nur dort entstehen Kosten.
+ * Gibt null zurück, wenn es weitergehen darf, sonst einen Fehlertext.
+ */
+export async function kontingentBuchen(supabase: { rpc: (fn: string) => PromiseLike<{ data: unknown; error: { message: string } | null }> }): Promise<string | null> {
+  if (kiModus() !== "api") return null;
+  const { data: frei, error } = await supabase.rpc("ki_verbrauch_buchen");
+  if (error) return "Kontingent konnte nicht geprüft werden: " + error.message;
+  if (!frei) return "Das KI-Tageslimit für heute ist erreicht. Morgen geht es weiter.";
+  return null;
+}

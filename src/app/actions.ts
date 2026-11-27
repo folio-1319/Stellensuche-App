@@ -7,7 +7,7 @@ import { after } from "next/server";
 import { createClient, createHintergrundClient, getUser } from "@/lib/supabase/server";
 import { aktualisiereRadar, dedupeKey } from "@/lib/radar";
 import { sichereVolltext, bereiteAuf } from "@/lib/nachschlag";
-import { kiAktiv, frage } from "@/lib/ki";
+import { kiAktiv, frage, kontingentBuchen } from "@/lib/ki";
 import { CHAT_SYSTEM, ChatAntwortSchema, chatPrompt } from "@/lib/ki/chat";
 import { erkenneText, MAX_BYTES, unterlagenText } from "@/lib/unterlagen";
 import { holeAnzeige, pruefeUrl } from "@/lib/anzeige";
@@ -100,9 +100,13 @@ export async function chatSenden(text: string | null): Promise<{ nachrichten?: C
   const { data: verlauf } = await supabase.from("chat_nachrichten").select("rolle, inhalt").order("id");
   if (!nachricht && (verlauf?.length ?? 0) > 0) return { fehler: "Bitte eine Nachricht eingeben." };
 
-  const { data: frei, error: rpcFehler } = await supabase.rpc("ki_verbrauch_buchen");
-  if (rpcFehler) return { fehler: "Kontingent konnte nicht geprüft werden: " + rpcFehler.message };
-  if (!frei) return { fehler: "Das KI-Tageslimit ist erreicht. Morgen geht es weiter." };
+  // Ein ganzes Gespräch zählt als eine Einheit; gebucht wird beim Start.
+  if (!verlauf?.length) {
+    const sperre = await kontingentBuchen(supabase);
+    if (sperre) return { fehler: sperre };
+  } else if (verlauf.length > 60) {
+    return { fehler: "Das Gespräch ist sehr lang geworden. Bitte unter „Unterlagen“ neu beginnen." };
+  }
 
   try {
     const unterlagen = await unterlagenText(supabase);

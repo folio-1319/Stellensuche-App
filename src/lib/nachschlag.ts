@@ -2,7 +2,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { holeVolltext } from "./arbeitsagentur";
-import { kiAktiv, frage } from "./ki";
+import { kiAktiv, frage, kontingentBuchen } from "./ki";
 import { NachschlagSchema, NACHSCHLAG_SYSTEM, nachschlagPrompt } from "./ki/nachschlag";
 import { unterlagenText } from "./unterlagen";
 import type { Fund, Suchprofil } from "./types";
@@ -35,9 +35,8 @@ export async function bereiteAuf(supabase: SupabaseClient, userId: string, fundI
   const volltext = await sichereVolltext(supabase, userId, fundId);
   if (!volltext) return;
 
-  const { data: frei, error: rpcFehler } = await supabase.rpc("ki_verbrauch_buchen");
-  if (rpcFehler) return fehler("Kontingent konnte nicht geprüft werden: " + rpcFehler.message);
-  if (!frei) return fehler("Tageslimit für KI-Auswertungen erreicht. Morgen geht es weiter.");
+  const sperre = await kontingentBuchen(supabase);
+  if (sperre) return fehler(sperre);
 
   const { data: fund } = await supabase.from("funde").select("*").eq("id", fundId).single();
   const f = fund as Fund;

@@ -61,7 +61,7 @@ Für jede als interessant markierte Stelle wird nach dem Sichern des Volltexts i
 Thema-Cluster, Beschreibung, Aufgaben, Anforderungen, Benefits, Gehalt (aus der Anzeige oder als „geschätzt“ markiert, mit Begründung),
 Phrasen für eigene Unterlagen, Skills, ehrliche Lücken gegenüber dem Profil und eine kurze Einschätzung.
 
-**Tageslimit:** pro Person und Tag, Standard 10. Ändern im SQL Editor:
+**Tageslimit:** gilt nur im API-Modus (lokal kostet nichts). Pro Person und Tag, Standard 10 Einheiten. Ein ganzes Assistenten-Gespräch zählt als eine Einheit, jede Stellen-Aufbereitung als eine. Ändern im SQL Editor:
 `update app_config set wert = '20' where schluessel = 'ki_tageslimit';`
 Gezählt wird über die Datenbankfunktion `ki_verbrauch_buchen()`; Nutzer können ihren Zähler nur lesen.
 
