@@ -122,7 +122,9 @@ export async function chatSenden(text: string | null): Promise<{ nachrichten?: C
         wege.push({ ...w, id });
       }
     }
-    await supabase.from("chat_nachrichten").insert({ rolle: "assistant", inhalt: r.antwort, vorschlaege: wege });
+    const optionen = r.optionen.map((o) => o.trim()).filter(Boolean).slice(0, 8);
+    const vorschlaege = wege ?? (!r.fertig && optionen.length >= 2 ? { optionen, mehrfach: r.mehrfach } : null);
+    await supabase.from("chat_nachrichten").insert({ rolle: "assistant", inhalt: r.antwort, vorschlaege });
     if (r.ueber_mich.trim()) {
       await supabase.from("profiles").upsert({ user_id: user.id, ueber_mich: r.ueber_mich.trim() }, { onConflict: "user_id" });
     }

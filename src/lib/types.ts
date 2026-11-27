@@ -67,9 +67,15 @@ export type ChatNachricht = {
   id: number;
   rolle: "user" | "assistant";
   inhalt: string;
-  vorschlaege: Karriereweg[] | null;
+  /** Karrierewege (Array) oder Antwortbausteine zur Frage (Objekt); in derselben jsonb-Spalte */
+  vorschlaege: Karriereweg[] | Auswahl | null;
   erstellt_am: string;
 };
+
+export type Auswahl = { optionen: string[]; mehrfach: boolean };
+export const wegeVon = (n: ChatNachricht): Karriereweg[] => (Array.isArray(n.vorschlaege) ? n.vorschlaege : []);
+export const auswahlVon = (n: ChatNachricht): Auswahl | null =>
+  n.vorschlaege && !Array.isArray(n.vorschlaege) && n.vorschlaege.optionen?.length ? n.vorschlaege : null;
 
 export type Karriereweg = {
   /** gesetzt, sobald der Weg als Suchprofil gespeichert ist */

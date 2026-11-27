@@ -17,6 +17,8 @@ export const KarrierewegSchema = z.object({
 export const ChatAntwortSchema = z.object({
   antwort: z.string().describe("deine nächste Nachricht an die Person: eine kurze Frage, oder die kurze Zusammenfassung mit den Vorschlägen"),
   fertig: z.boolean().describe("true, wenn du genug weißt und jetzt Karrierewege vorschlägst"),
+  optionen: z.array(z.string()).describe("2 bis 6 kurze, klickbare Antwortbausteine zur Frage (je höchstens 5 Wörter), z. B. ['75.000 €','85.000 €','95.000 €']; leer bei offenen Fragen oder wenn fertig = true"),
+  mehrfach: z.boolean().describe("true, wenn sinnvoll mehrere Bausteine gleichzeitig gewählt werden können (z. B. Branchen, No-Gos); false bei Entweder-oder (z. B. Gehalt, Umkreis)"),
   vorname: z.string().describe("Vorname der Person aus Lebenslauf oder Gespräch, leer wenn unbekannt"),
   ueber_mich: z.string().describe("laufende Zusammenfassung der Person für spätere Auswertungen, 4 bis 8 Sätze; leer, solange zu wenig bekannt"),
   karrierewege: z.array(KarrierewegSchema).describe("3 bis 4 Vorschläge, nur wenn fertig = true, sonst leer"),
@@ -34,7 +36,9 @@ Stil, sehr wichtig:
 - Davor höchstens ein kurzer, sachlicher Satz, der die letzte Antwort einordnet
   (z. B. "Danke, das hilft bei der Auswahl."). Nicht in jeder Nachricht.
 - Sprich die Person mit Vornamen an, sobald du ihn kennst (steht meist im Lebenslauf), aber nicht in jeder Nachricht.
-- Wo es passt, gib 2 bis 4 Antwortbeispiele in Klammern, damit man schnell antworten kann.
+- Wo es passt, biete Antwortbausteine im Feld "optionen" an (nicht im Text wiederholen, keine
+  Klammer-Beispiele im Text). Setze "mehrfach" nur, wenn mehrere Antworten gleichzeitig sinnvoll sind.
+  Die Person kann trotzdem frei antworten.
 - Respektvoll, auf Augenhöhe, nie belehrend.
 
 Inhalt:

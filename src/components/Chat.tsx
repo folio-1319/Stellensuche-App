@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { chatSenden, karrierewegUebernehmen } from "@/app/actions";
-import type { ChatNachricht, Karriereweg } from "@/lib/types";
+import { auswahlVon, wegeVon, type Auswahl, type ChatNachricht, type Karriereweg } from "@/lib/types";
 
 function Weg({ weg }: { weg: Karriereweg }) {
   const [status, setStatus] = useState<"offen" | "laeuft" | "ok" | string>(weg.id ? "ok" : "offen");
@@ -36,6 +36,29 @@ function Weg({ weg }: { weg: Karriereweg }) {
         )}
         {status !== "offen" && status !== "laeuft" && status !== "ok" && <span className="fehler">{status}</span>}
       </div>
+    </div>
+  );
+}
+
+function Bausteine({ auswahl, senden }: { auswahl: Auswahl; senden: (t: string) => void }) {
+  const [gewaehlt, setGewaehlt] = useState<string[]>([]);
+  if (!auswahl.mehrfach) {
+    return (
+      <div className="bausteine">
+        {auswahl.optionen.map((o) => <button key={o} type="button" className="chip baustein" onClick={() => senden(o)}>{o}</button>)}
+      </div>
+    );
+  }
+  const umschalten = (o: string) => setGewaehlt((g) => (g.includes(o) ? g.filter((x) => x !== o) : [...g, o]));
+  return (
+    <div className="bausteine">
+      {auswahl.optionen.map((o) => (
+        <button key={o} type="button" aria-pressed={gewaehlt.includes(o)} className={gewaehlt.includes(o) ? "chip baustein aktiv" : "chip baustein"} onClick={() => umschalten(o)}>
+          {gewaehlt.includes(o) ? "✓ " : ""}{o}
+        </button>
+      ))}
+      <button type="button" className="primaer" disabled={!gewaehlt.length} onClick={() => senden(gewaehlt.join(", "))}>Auswahl senden</button>
+      <span className="meta">Mehrfachauswahl möglich</span>
     </div>
   );
 }
@@ -77,6 +100,9 @@ export function Chat({ start, kiAn, autoStart = false }: { start: ChatNachricht[
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const letzte = nachrichten.at(-1);
+  const letzteAuswahl = letzte?.rolle === "assistant" ? auswahlVon(letzte) : null;
+
   if (!kiAn) return <p className="fehler">Die KI ist ausgeschaltet. Setze KI_MODUS=lokal oder api.</p>;
 
   return (
@@ -85,11 +111,12 @@ export function Chat({ start, kiAn, autoStart = false }: { start: ChatNachricht[
         {nachrichten.map((n) => (
           <div key={n.id} style={{ display: "contents" }}>
             <div className={n.rolle === "user" ? "blase ich" : "blase ki"}>{n.inhalt}</div>
-            {n.vorschlaege?.length ? (
-              <div className="wege">{n.vorschlaege.map((w, i) => <Weg key={i} weg={w} />)}</div>
+            {wegeVon(n).length ? (
+              <div className="wege">{wegeVon(n).map((w, i) => <Weg key={i} weg={w} />)}</div>
             ) : null}
           </div>
         ))}
+        {!laeuft && letzteAuswahl && <Bausteine key={nachrichten.at(-1)!.id} auswahl={letzteAuswahl} senden={senden} />}
         {laeuft && warte && <div className="blase ich">{warte}</div>}
         {laeuft && <div className="blase ki tippt" aria-label="KI schreibt"><span /><span /><span /></div>}
       </div>
@@ -104,7 +131,7 @@ export function Chat({ start, kiAn, autoStart = false }: { start: ChatNachricht[
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (text.trim() && !laeuft) senden(text); } }}
-            placeholder="Deine Antwort …"
+            placeholder={letzteAuswahl ? "Oder eigene Antwort schreiben …" : "Deine Antwort …"}
             rows={2}
             disabled={laeuft}
           />
@@ -112,7 +139,7 @@ export function Chat({ start, kiAn, autoStart = false }: { start: ChatNachricht[
         </form>
       )}
       {fehler && <p className="fehler">{fehler}</p>}
-      {nachrichten.length >= 6 && !nachrichten.some((n) => n.vorschlaege?.length) && (
+      {nachrichten.length >= 6 && !nachrichten.some((n) => wegeVon(n).length) && (
         <div className="aktionen">
           <button type="button" className="chip geist" disabled={laeuft} onClick={() => senden("Das reicht mir, bitte schlag mir jetzt passende Karrierewege vor.")}>
             Das reicht, zeig mir meine Wege
