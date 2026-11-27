@@ -68,5 +68,7 @@ Gezählt wird über die Datenbankfunktion `ki_verbrauch_buchen()`; Nutzer könne
 ## Andere Portale
 
 StepStone, Indeed, LinkedIn und XING haben keine offene Schnittstelle, und automatisches Durchsuchen ist dort laut Nutzungsbedingungen nicht erlaubt.
+
+**Adzuna als zweite Quelle:** Adzuna bündelt Anzeigen vieler Jobportale und Firmenseiten und hat eine offizielle, kostenlose Schnittstelle. Mit `ADZUNA_APP_ID` und `ADZUNA_APP_KEY` in `.env.local` durchsucht das Radar Arbeitsagentur und Adzuna gemeinsam; doppelte Stellen werden zusammengeführt. Entfernungen zu Adzuna-Treffern werden über OpenStreetMap berechnet.
 Die App bietet deshalb fertige Such-Links und den Import einzelner Anzeigen per Link. Manche Portale (vor allem Indeed, LinkedIn) blocken auch das;
 dann wird die Stelle mit Link gespeichert, ohne Beschreibung.

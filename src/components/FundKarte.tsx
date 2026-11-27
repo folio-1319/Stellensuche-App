@@ -34,7 +34,7 @@ export function FundKarte({ fund, mitNotiz = false, profilName }: { fund: Fund; 
           </p>
           <div className="zeile" style={{ marginTop: 6 }}>
             {profilName && <span className="badge or">{profilName}</span>}
-            {fund.quelle !== "arbeitsagentur" && <span className="badge">{fund.quelle}</span>}
+            <span className="badge">{fund.quelle === "arbeitsagentur" ? "Arbeitsagentur" : fund.quelle === "adzuna" ? "Adzuna" : fund.quelle}</span>
             {info.begriffe?.slice(0, 3).map((b) => <span key={b} className="badge">{b}</span>)}
           </div>
         </div>

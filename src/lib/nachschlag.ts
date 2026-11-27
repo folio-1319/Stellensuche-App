@@ -11,7 +11,7 @@ import type { Fund, Suchprofil } from "./types";
 export async function sichereVolltext(supabase: SupabaseClient, userId: string, fundId: string, erneut = false) {
   const { data: vorhanden } = await supabase.from("nachschlag").select("volltext").eq("fund_id", fundId).maybeSingle();
   if (vorhanden?.volltext && !erneut) return vorhanden.volltext as string;
-  const { data: fund } = await supabase.from("funde").select("ref, quelle, link").eq("id", fundId).maybeSingle();
+  const { data: fund } = await supabase.from("funde").select("ref, quelle, link, info").eq("id", fundId).maybeSingle();
   if (!fund) return null;
   let volltext: string | null = null;
   if (fund.quelle === "arbeitsagentur" && fund.ref) {
@@ -20,6 +20,9 @@ export async function sichereVolltext(supabase: SupabaseClient, userId: string, 
     const { holeAnzeige } = await import("./anzeige");
     volltext = (await holeAnzeige(fund.link).catch(() => null))?.beschreibung ?? null;
   }
+  // Notlösung: Kurzbeschreibung aus der Suche (z. B. Adzuna), wenn die Anzeigenseite nichts hergibt.
+  const kurz = (fund.info as { beschreibung?: string } | null)?.beschreibung;
+  if (!volltext && kurz && !vorhanden?.volltext) volltext = kurz;
   // Ist die Anzeige schon offline, bleibt der zuvor gesicherte Text erhalten.
   if (!volltext) return vorhanden?.volltext ?? null;
   await supabase.from("nachschlag").upsert({ fund_id: fundId, user_id: userId, volltext, stand: new Date().toISOString() });
