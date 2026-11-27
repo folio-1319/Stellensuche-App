@@ -39,14 +39,14 @@ export default async function Start() {
         </section>
       ) : (
         <>
-          <h1>{vorname ? `Schön, dass du da bist, ${vorname}!` : "Schön, dass du da bist!"}</h1>
+          <h1>{vorname ? `Willkommen, ${vorname}.` : "Willkommen."}</h1>
           <section className="karte">
             <Chat start={nachrichten} kiAn={kiAktiv()} autoStart />
           </section>
 
           {hatProfile && (
             <section className="karte hero klein">
-              <h2>{vorname ? `Super, ${vorname}! Deine Suche ist eingerichtet.` : "Super! Deine Suche ist eingerichtet."}</h2>
+              <h2>{vorname ? `${vorname}, deine Suche ist eingerichtet.` : "Deine Suche ist eingerichtet."}</h2>
               <div className="aktionen"><Link href="/" className="knopf primaer">Zu deinen Stellen →</Link></div>
             </section>
           )}
