@@ -1,0 +1,44 @@
+:root {
+  --bg: #f6f7f9; --karte: #fff; --text: #1d2330; --leise: #5d6677; --rand: #dfe3ea;
+  --akzent: #1f5fbf; --akzent-hell: #e7effb; --gut: #1c7c4a; --schlecht: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14171c; --karte: #1d2128; --text: #e6e9ee; --leise: #9aa3b2; --rand: #2e343e; --akzent: #7aa7f0; --akzent-hell: #233046; --gut: #6fcf97; --schlecht: #f28b82; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+a { color: var(--akzent); }
+main { max-width: 860px; margin: 0 auto; padding: 1rem; }
+h1 { font-size: 1.6rem; margin: .5rem 0; }
+h2 { font-size: 1.2rem; margin: 0; }
+h3 { font-size: 1.05rem; margin: .8rem 0 .3rem; }
+.leiste { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .7rem 1rem; background: var(--karte); border-bottom: 1px solid var(--rand); }
+.leiste nav { display: flex; gap: 1rem; align-items: center; }
+.logo { font-weight: 700; text-decoration: none; color: var(--text); }
+.titelzeile { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.karte { background: var(--karte); border: 1px solid var(--rand); border-radius: 10px; padding: 1rem; margin: .8rem 0; }
+.karte.schmal { max-width: 440px; margin: 2rem auto; }
+.karte h3 a { text-decoration: none; }
+.kopf { display: flex; justify-content: space-between; gap: 1rem; }
+.kopf h3 { margin-top: 0; }
+.rang { min-width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; background: var(--akzent-hell); color: var(--akzent); font-weight: 700; }
+.meta { color: var(--leise); font-size: .9rem; margin: .15rem 0; }
+.aktionen, .reiter { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+button, .chip { font: inherit; cursor: pointer; border: 1px solid var(--rand); background: var(--karte); color: var(--text); border-radius: 999px; padding: .3rem .8rem; font-size: .9rem; text-decoration: none; display: inline-block; }
+button:disabled { opacity: .6; cursor: wait; }
+.chip.aktiv { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+.primaer { background: var(--akzent); color: #fff; border-color: var(--akzent); padding: .5rem 1.1rem; font-size: 1rem; }
+button.link { border: 0; background: none; color: var(--akzent); padding: 0; }
+.formular { display: grid; gap: .8rem; }
+.formular label { display: grid; gap: .25rem; font-weight: 500; }
+.formular label.zeile { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
+input, textarea, select { font: inherit; padding: .5rem; border: 1px solid var(--rand); border-radius: 6px; background: var(--bg); color: var(--text); }
+.notiz { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .7rem; }
+.notiz textarea { flex: 1 1 100%; }
+.notiz label { display: flex; gap: .3rem; align-items: center; font-size: .9rem; }
+.meldung { background: var(--akzent-hell); padding: .6rem .8rem; border-radius: 6px; }
+.fehler { color: var(--schlecht); }
+.hinweis { background: var(--akzent-hell); padding: .6rem .8rem; border-radius: 6px; }
+.leer { color: var(--leise); }
+.volltext { white-space: pre-wrap; font-size: .95rem; max-height: 60vh; overflow: auto; border-top: 1px solid var(--rand); padding-top: .6rem; }
+.nachschlag ul { margin: .2rem 0; padding-left: 1.2rem; }
