@@ -51,7 +51,10 @@ export async function dokumenteHochladen(formData: FormData): Promise<{ fehler?:
   let anzahl = 0;
   for (const datei of dateien) {
     if (datei.size > MAX_BYTES) return { fehler: `${datei.name} ist größer als 10 MB.` };
-    const sicher = datei.name.replace(/[^\w.\-äöüÄÖÜß ]+/g, "_").slice(-120);
+    // Storage-Schlüssel dürfen nur ASCII enthalten: Umlaute umschreiben, Rest ersetzen
+    const sicher = datei.name
+      .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue").replace(/ß/g, "ss")
+      .normalize("NFKD").replace(/[^\w.\-]+/g, "_").slice(-100) || "datei";
     const pfad = `${user.id}/${crypto.randomUUID()}-${sicher}`;
     const { error: upErr } = await supabase.storage.from("unterlagen").upload(pfad, datei, { contentType: datei.type || undefined });
     if (upErr) return { fehler: `Upload von ${datei.name} fehlgeschlagen: ${upErr.message}` };
